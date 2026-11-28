@@ -1,5 +1,6 @@
 """Count extracted content with cl100k_base or an offline estimate."""
 
+import contextlib
 import math
 import os
 import threading
@@ -35,10 +36,8 @@ def get_encoding():
     result = {}
 
     def target():
-        try:
+        with contextlib.suppress(ImportError, OSError, ValueError):
             result["encoding"] = _load()
-        except (ImportError, OSError, ValueError):
-            pass
 
     loader = threading.Thread(target=target, name="any2llm-tokenizer", daemon=True)
     loader.start()

@@ -40,6 +40,7 @@ def _run_menu(executable, folder, home, columns, steps, *, plain=False, color=Fa
     env = {
         **os.environ, "HOME": str(home), "TERM": "xterm", "PROMPT_TOOLKIT_NO_CPR": "1",
         "NO_COLOR": "1", "PYTHONIOENCODING": "utf-8", "TIKTOKEN_CACHE_DIR": "",
+        "ANY2LLM_TOKENIZER_TIMEOUT": "0",
         "LC_ALL": locale,
     }
     for key in ("WAYLAND_DISPLAY", "DISPLAY"):

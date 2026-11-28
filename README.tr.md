@@ -196,7 +196,7 @@ Grafikler, görseller ve sayfa düzeni çıkarılmaz. Cevap bir görsele dayanı
 
 ## Gizlilik, sınırlar ve OCR
 
-- Gizlilik: metin çıkarma, OCR, yerel modeller ve kontrol senin bilgisayarında çalışır. tiktoken ilk kullanımda sözlüğünü indirebilir. Yaygın kimlik bilgisi dosyaları (`*.pem`, `id_rsa`, `credentials*`, …) atlanır. Çıkarılan metindeki olası gizli anahtarlar işaretlenir ama çıktıda kalır, bu yüzden **bulut bir sohbete yüklemeden önce çıktıyı gözden geçir**. [Güvenlik politikasına](SECURITY.md) bak.
+- Gizlilik: metin çıkarma, OCR, yerel modeller ve kontrol senin bilgisayarında çalışır. tiktoken ilk kullanımda sözlüğünü indirebilir; bu 10 saniyeden uzun sürerse token sayısı tahmin edilir, `ANY2LLM_TOKENIZER_TIMEOUT=0` ise indirmeyi atlar. Yaygın kimlik bilgisi dosyaları (`*.pem`, `id_rsa`, `credentials*`, …) atlanır. Çıkarılan metindeki olası gizli anahtarlar işaretlenir ama çıktıda kalır, bu yüzden **bulut bir sohbete yüklemeden önce çıktıyı gözden geçir**. [Güvenlik politikasına](SECURITY.md) bak.
 - Sınırlar: dosya başına en fazla 32 MiB, PDF başına 500 sayfa, Office veya EPUB arşivi başına sıkıştırılmamış 128 MiB ve dosya başına 120 saniye çıkarma süresi. Sohbetinin ek ve bağlam sınırları yine geçerlidir.
 
 <details>

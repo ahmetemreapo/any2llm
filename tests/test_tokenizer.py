@@ -51,3 +51,26 @@ def test_slow_download_falls_back_to_estimate(monkeypatch):
     finally:
         release.set()
         get_encoding.cache_clear()
+
+
+def test_zero_timeout_skips_loading(monkeypatch):
+    load = Mock()
+    monkeypatch.setattr(tiktoken, "get_encoding", load)
+    monkeypatch.setenv("ANY2LLM_TOKENIZER_TIMEOUT", "0")
+    get_encoding.cache_clear()
+    try:
+        assert get_encoding() is None
+        assert count_tokens("12345") == 2
+        load.assert_not_called()
+    finally:
+        get_encoding.cache_clear()
+
+
+def test_invalid_timeout_uses_default(monkeypatch):
+    from any2llm import tokenizer
+
+    for value in ("", "abc", "-1", "nan", "inf"):
+        monkeypatch.setenv("ANY2LLM_TOKENIZER_TIMEOUT", value)
+        assert tokenizer._timeout() == tokenizer.LOAD_TIMEOUT
+    monkeypatch.setenv("ANY2LLM_TOKENIZER_TIMEOUT", "2.5")
+    assert tokenizer._timeout() == 2.5

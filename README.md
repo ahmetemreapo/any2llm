@@ -196,7 +196,7 @@ Charts, images, and page layout aren't extracted. Check the original when an ans
 
 ## Privacy, limits, and OCR
 
-- Privacy: extraction, OCR, local models, and the check all run on your computer. tiktoken may download its vocabulary on first use. Common credential files (`*.pem`, `id_rsa`, `credentials*`, …) are skipped, and likely secrets in extracted text are flagged but left in the output, so **review it before uploading it to a cloud chat**. See the [security policy](SECURITY.md).
+- Privacy: extraction, OCR, local models, and the check all run on your computer. tiktoken may download its vocabulary on first use; if that takes more than 10 seconds, token counts are estimated, and `ANY2LLM_TOKENIZER_TIMEOUT=0` skips the download. Common credential files (`*.pem`, `id_rsa`, `credentials*`, …) are skipped, and likely secrets in extracted text are flagged but left in the output, so **review it before uploading it to a cloud chat**. See the [security policy](SECURITY.md).
 - Limits: up to 32 MiB per file, 500 pages per PDF, 128 MiB uncompressed per Office or EPUB archive, and 120 seconds of extraction per file. Your chat's attachment and context limits still apply.
 
 <details>

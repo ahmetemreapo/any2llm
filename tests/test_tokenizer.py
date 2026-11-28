@@ -29,3 +29,25 @@ def test_offline_estimate(monkeypatch):
         load.assert_called_once_with("cl100k_base")
     finally:
         get_encoding.cache_clear()
+
+
+def test_slow_download_falls_back_to_estimate(monkeypatch):
+    import threading
+
+    from any2llm import tokenizer
+
+    release = threading.Event()
+
+    def slow(name):
+        release.wait(5)
+        raise OSError("slow network")
+
+    monkeypatch.setattr(tiktoken, "get_encoding", slow)
+    monkeypatch.setattr(tokenizer, "LOAD_TIMEOUT", 0.05)
+    get_encoding.cache_clear()
+    try:
+        assert get_encoding() is None
+        assert count_tokens("12345") == 2
+    finally:
+        release.set()
+        get_encoding.cache_clear()

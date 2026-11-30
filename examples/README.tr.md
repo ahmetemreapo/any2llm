@@ -37,7 +37,7 @@ any2llm check examples/lease examples/lease-chat-answer.md --lang tr
 
 </details>
 
-README'deki animasyon bu iki çalıştırmadan [`render_ask_demo.py`](render_ask_demo.py) ile üretilir.
+README'deki animasyon, bu iki çalıştırmanın [vhs](https://github.com/charmbracelet/vhs) ile [`ask-and-check-demo.tape`](ask-and-check-demo.tape) dosyasından alınmış gerçek bir terminal kaydıdır.
 
 ## İş örneği: teslimat tarihleri
 

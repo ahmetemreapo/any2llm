@@ -6,7 +6,7 @@ AI chats cite "page 12" when the sentence is on page 14, or quote a "14-day" dea
 any2llm reads a folder of PDFs, Word, Excel, PowerPoint, and EPUB files on your computer, answers with a local
 model, and then checks every quote against the original page.
 
-<img src="examples/ask-and-check-demo.gif" width="800" alt="any2llm ask answers a question about a 17-page lease with a local model in about five seconds. Both quotes are confirmed on pages 14 and 6. Then any2llm check reviews an answer from another chat and finds one quote on page 14 instead of page 12 and one quote with a changed number that is not in the lease.">
+<img src="examples/ask-and-check-demo.gif" width="800" alt="any2llm ask answers a question about a 17-page lease with a local model in a few seconds. Both quotes are confirmed on pages 14 and 6. Then any2llm check reviews an answer from another chat and finds one quote on page 14 instead of page 12 and one quote with a changed number that is not in the lease.">
 
 ```sh
 pipx install any2llm             # or: uvx any2llm …

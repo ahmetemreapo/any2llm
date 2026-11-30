@@ -2,6 +2,17 @@
 
 All notable changes to any2llm are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- A hard-document test set (`examples/hard-docs/`): three public PDFs whose printed page numbers differ from the PDF pages, five questions each, gold answers, and answers from GPT-6.2 Sol. `examples/eval_hard_docs.py` downloads the PDFs, asks a local model every question, and checks its citations.
+
+### Fixed
+
+- `any2llm check` no longer misreads an answer when a quote contains an opening parenthesis and a later quote the closing one. The text between them was read as one citation in parentheses, and the bracketed citations inside it were lost.
+- `any2llm ask` says "Documents read: 1" instead of "Read 1 documents".
+
 ## 0.4.0
 
 ### Added

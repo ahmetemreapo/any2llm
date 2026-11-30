@@ -39,6 +39,10 @@ Open the original pages before you rely on the parts marked ✗.
 
 The README animation is a real terminal recording of these two runs, made with [vhs](https://github.com/charmbracelet/vhs) from [`ask-and-check-demo.tape`](ask-and-check-demo.tape).
 
+## Hard-document test
+
+Three public PDFs whose printed page numbers differ from the PDF pages (a Federal Reserve report, the NIST AI Risk Management Framework, and the BERT paper), with five questions each and gold answers. [`eval_hard_docs.py`](eval_hard_docs.py) downloads them and asks your local model. [Documents, questions, and results](hard-docs/).
+
 ## Work example: delivery dates
 
 A supplier offer (PDF), a delivery schedule (Excel), and a meeting note (text). [Browse the source files](delivery-dates/).

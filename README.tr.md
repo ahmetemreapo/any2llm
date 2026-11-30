@@ -2,8 +2,8 @@
 
 **Belgelerine sor. Cevabı sayfa numarasıyla al, her alıntının gerçekten o sayfada olduğunun kanıtıyla birlikte.**
 
-Yapay zekâ sohbetleri, cümle 14. sayfadayken "12. sayfa" der ya da sözleşmende hiç geçmeyen "14 günlük" bir süreyi
-alıntılar. any2llm; PDF, Word, Excel, PowerPoint ve EPUB dosyalarıyla dolu bir klasörü senin bilgisayarında okur,
+Küçük yerel modeller belgelerinle ilgili soruları cevaplayabilir, ama uzun PDF'lerde bazen yanlış sayfayı gösterir.
+any2llm; PDF, Word, Excel, PowerPoint ve EPUB dosyalarıyla dolu bir klasörü senin bilgisayarında okur,
 yerel bir modelle cevaplar ve ardından her alıntıyı orijinal sayfayla karşılaştırır.
 
 <img src="examples/ask-and-check-demo.gif" width="800" alt="any2llm ask, 17 sayfalık bir kira sözleşmesiyle ilgili soruyu yerel bir modelle birkaç saniyede cevaplıyor. İki alıntı da 14. ve 6. sayfalarda doğrulanıyor. Ardından any2llm check başka bir sohbetten gelen cevabı inceliyor: bir alıntının 12. değil 14. sayfada olduğunu, sayısı değiştirilmiş bir alıntının ise sözleşmede bulunmadığını gösteriyor.">
@@ -63,7 +63,7 @@ any2llm bu bilgisayardaki model sunucusunu kendisi bulur: 11434 portunda Ollama,
 | `-r`, `--exclude GLOB`, `--ocr` | Paketlemedeki gibi: alt klasörler, atlanacak yollar ve taranmış sayfalar için OCR |
 | `--no-check` | Kaynak kontrolünü atla |
 
-**Hangi model?** Küçük instruct modeller alıntı biçimine iyi uyar. Laptop RTX 4050 (6 GB) üzerinde `qwen3:4b-instruct`, 17 sayfalık örnek kira sözleşmesiyle ilgili soruları komut satırından 5 ila 7 saniyede cevapladı. [`examples/eval_lease.py`](examples/eval_lease.py) ona 9 beklenen bilgi içeren beş soru soruyor: bir kez 8.192 token bağlamla, bir kez de sözleşmeyi üç bölümde okumak zorunda kaldığı 2.048 token'la. İki ayarın üçer turunda da her cevapta 9 bilginin hepsi vardı ve 9 kaynağın hepsi kontrolden geçti. Düşünen (thinking) modeller de çalışır ama daha yavaştır. any2llm onların akıl yürütmesini cevaptan ayrı tutar.
+**Hangi model?** Küçük instruct modeller alıntı biçimine iyi uyar. Laptop RTX 4050 (6 GB) üzerinde `qwen3:4b-instruct`, 17 sayfalık örnek kira sözleşmesiyle ilgili soruları komut satırından 3 ila 7 saniyede cevapladı. [`examples/eval_lease.py`](examples/eval_lease.py) ona 9 beklenen bilgi içeren beş soru soruyor: bir kez 8.192 token bağlamla, bir kez de sözleşmeyi üç bölümde okumak zorunda kaldığı 2.048 token'la. İki ayarın üçer turunda da her cevapta 9 bilginin hepsi vardı ve 9 kaynağın hepsi kontrolden geçti. [Daha uzun üç herkese açık PDF'te](examples/hard-docs/) (16 ila 81 sayfa) iki turda da 15 cevabın 12'si tamamen doğrulandı. Kontrol, yanlış sayfada gösterilen bir alıntıyı yakaladı. Modelin, metinde cevap yok diye yanlış söylediği iki cevabı da alıntısız olarak işaretledi. Düşünen (thinking) modeller de çalışır ama daha yavaştır. any2llm onların akıl yürütmesini cevaptan ayrı tutar.
 
 ## Herhangi bir sohbetin cevabını kontrol et
 

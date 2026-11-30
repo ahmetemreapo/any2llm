@@ -39,6 +39,10 @@ any2llm check examples/lease examples/lease-chat-answer.md --lang tr
 
 README'deki animasyon, bu iki çalıştırmanın [vhs](https://github.com/charmbracelet/vhs) ile [`ask-and-check-demo.tape`](ask-and-check-demo.tape) dosyasından alınmış gerçek bir terminal kaydıdır.
 
+## Zor belge testi
+
+Basılı sayfa numaraları PDF sayfalarından farklı olan üç herkese açık PDF (bir Federal Reserve raporu, NIST AI Risk Management Framework ve BERT makalesi), her biri için beş soru ve doğru cevaplar. [`eval_hard_docs.py`](eval_hard_docs.py) bunları indirir ve yerel modeline sorar. [Belgeler, sorular ve sonuçlar](hard-docs/) (İngilizce).
+
 ## İş örneği: teslimat tarihleri
 
 Bir tedarikçi teklifi (PDF), teslimat çizelgesi (Excel) ve toplantı notu (metin). [Kaynak dosyalara göz at](delivery-dates/).

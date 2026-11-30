@@ -43,6 +43,8 @@ any2llm ask demo --lang tr       # araçla gelen örnek dosyalar hakkında soru 
 - **Karışık klasörleri okur.** PDF (taranmış sayfalar için isteğe bağlı OCR ile), Word, PowerPoint, Excel (değerler ve formüller), EPUB, HTML, CSV, Markdown ve kaynak kod. Kimlik bilgisi dosyaları atlanır. Bozuk ya da şifreli dosyalar çalışmayı çökertmek yerine raporlanır.
 - **11 dil konuşur.** Terminal ve istemler English, 中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский, اردو ve Türkçe dillerinde.
 
+any2llm'in MarkItDown, Docling, Pandoc ve Repomix ile [karşılaştırmasına](docs/comparison.md) bakabilirsin.
+
 ## Yerel bir modelle sor
 
 ```sh

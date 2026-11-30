@@ -43,6 +43,8 @@ any2llm ask demo                 # ask a question about the bundled sample files
 - **It reads mixed folders.** PDF (with optional OCR for scans), Word, PowerPoint, Excel (values and formulas), EPUB, HTML, CSV, Markdown, and source code. Credential files are skipped, and broken or encrypted files are reported instead of crashing the run.
 - **It speaks 11 languages.** The terminal and the prompts come in English, 中文, हिन्दी, Español, Français, العربية, বাংলা, Português, Русский, اردو, and Türkçe.
 
+See [how any2llm compares](docs/comparison.md) with MarkItDown, Docling, Pandoc, and Repomix.
+
 ## Ask with a local model
 
 ```sh

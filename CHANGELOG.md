@@ -2,7 +2,7 @@
 
 All notable changes to any2llm are listed here. The project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.1
 
 ### Added
 
@@ -12,6 +12,10 @@ All notable changes to any2llm are listed here. The project follows [Semantic Ve
 
 - `any2llm check` no longer misreads an answer when a quote contains an opening parenthesis and a later quote the closing one. The text between them was read as one citation in parentheses, and the bracketed citations inside it were lost.
 - `any2llm ask` says "Documents read: 1" instead of "Read 1 documents".
+
+### Changed
+
+- The README intro and its model section are based on the hard-document test results, and the README animation is a real recording.
 
 ## 0.4.0
 

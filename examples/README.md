@@ -37,7 +37,7 @@ Open the original pages before you rely on the parts marked ✗.
 
 </details>
 
-The README animation is rendered from these two runs by [`render_ask_demo.py`](render_ask_demo.py).
+The README animation is a real terminal recording of these two runs, made with [vhs](https://github.com/charmbracelet/vhs) from [`ask-and-check-demo.tape`](ask-and-check-demo.tape).
 
 ## Work example: delivery dates
 

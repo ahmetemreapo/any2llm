@@ -6,7 +6,7 @@ Yapay zekâ sohbetleri, cümle 14. sayfadayken "12. sayfa" der ya da sözleşmen
 alıntılar. any2llm; PDF, Word, Excel, PowerPoint ve EPUB dosyalarıyla dolu bir klasörü senin bilgisayarında okur,
 yerel bir modelle cevaplar ve ardından her alıntıyı orijinal sayfayla karşılaştırır.
 
-<img src="examples/ask-and-check-demo.gif" width="800" alt="any2llm ask, 17 sayfalık bir kira sözleşmesiyle ilgili soruyu yerel bir modelle yaklaşık beş saniyede cevaplıyor. İki alıntı da 14. ve 6. sayfalarda doğrulanıyor. Ardından any2llm check başka bir sohbetten gelen cevabı inceliyor: bir alıntının 12. değil 14. sayfada olduğunu, sayısı değiştirilmiş bir alıntının ise sözleşmede bulunmadığını gösteriyor.">
+<img src="examples/ask-and-check-demo.gif" width="800" alt="any2llm ask, 17 sayfalık bir kira sözleşmesiyle ilgili soruyu yerel bir modelle birkaç saniyede cevaplıyor. İki alıntı da 14. ve 6. sayfalarda doğrulanıyor. Ardından any2llm check başka bir sohbetten gelen cevabı inceliyor: bir alıntının 12. değil 14. sayfada olduğunu, sayısı değiştirilmiş bir alıntının ise sözleşmede bulunmadığını gösteriyor.">
 
 ```sh
 pipx install any2llm             # ya da: uvx any2llm …

@@ -30,10 +30,12 @@ NO_QUOTE = "no_quote"
 PASSED = (VERIFIED, CLOSE)
 FAILED = (OTHER_PAGE, OTHER_FILE, NOT_FOUND, PAGE_MISSING, UNKNOWN_SOURCE)
 
-_GROUP = re.compile(r"\[([^\[\]\n]{3,400})\]|\(([^()\n]{3,400})\)")
-# Commas and semicolons include their Arabic and full-width forms.
+# A parenthesized group can't contain square brackets, so a "(" inside one quote never reaches past a [citation].
+_GROUP = re.compile(r"\[([^\[\]\n]{3,400})\]|\(([^()\[\]\n]{3,400})\)")
+# Commas and semicolons include their Arabic and full-width forms. A source name holds no quote marks or brackets.
 _REFERENCE = re.compile(
-    r"^\s*(?P<source>[^\n;,،，؛；]*?[^\s\n;,،，؛；]\.[A-Za-z0-9]{1,6})\s*(?:[,:،，、]\s*(?P<locator>[^\n;؛；]*))?$",
+    r"^\s*(?P<source>[^\n;,،，؛；\"“”«»\[\]]*?[^\s\n;,،，؛；\"“”«»\[\]]\.[A-Za-z0-9]{1,6})"
+    r"\s*(?:[,:،，、]\s*(?P<locator>[^\n;؛；]*))?$",
 )
 _SEPARATOR = re.compile(r"[;؛；]")
 _PAGES = re.compile(r"^[^\d\n]{0,16}?(?P<first>\d{1,5})(?:\s*[-–—]\s*(?P<last>\d{1,5}))?")

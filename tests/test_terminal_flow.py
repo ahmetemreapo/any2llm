@@ -64,10 +64,17 @@ def _run_menu(executable, folder, home, columns, steps, *, plain=False, color=Fa
             return b""
 
         try:
+            def ready(seen, expected):
+                text = _ANSI.sub(b"", seen)
+                position = text.find(expected.encode("utf-8"))
+                # Plain menus read with input(). Keys typed before its "> " prompt are echoed early
+                # by the terminal and shift the blank lines that the tests compare.
+                return position >= 0 and (not plain or b"> " in text[position:])
+
             for expected, keys in steps:
                 deadline = monotonic() + 8
                 seen = b""
-                while expected.encode("utf-8") not in _ANSI.sub(b"", seen):
+                while not ready(seen, expected):
                     seen += read()
                     assert monotonic() < deadline and process.poll() is None, (expected, seen)
                 transcript += seen

@@ -109,7 +109,7 @@
     "language": "Choose your language",
     "stdout_conflict": "{option} can’t be combined with --stdout, which prints one unsplit pack.",
     "check_hint": "When the chat answers, copy its reply and run any2llm check {folder} to check each quote against the original page.",
-    "ask_read": "Read {files} documents",
+    "ask_read": "Documents read: {files}",
     "ask_skipped": "{count} left out",
     "ask_thinking": "Asking the model…",
     "ask_reading": "Reading part {part} of {total}…",

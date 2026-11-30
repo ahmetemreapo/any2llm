@@ -41,6 +41,9 @@ DOCUMENTS = {"offers/supplier-offer.pdf": OFFER, "meeting-notes.txt": NOTES}
     ('Pilot ("Pilot | 2027-03-12" from delivery-schedule.xlsx)',
      [("from delivery-schedule.xlsx", None, None, "Pilot | 2027-03-12")]),
     ("Python 3.11 (released 2022) and [1] and (e.g. this) and (https://example.com/a.html)", []),
+    # A parenthesis opened in one quote and closed in a later one must not swallow the citation between them.
+    ('"risks (defined as all" [nist.pdf, p. 37] and "unmitigated risks) are documented" [nist.pdf, p. 37]',
+     [("nist.pdf", 37, 37, "risks (defined as all"), ("nist.pdf", 37, 37, "unmitigated risks) are documented")]),
 ])
 def test_find_citations_reads_common_styles(answer, expected):
     found = [(c.source, c.first_page, c.last_page, c.quote) for c in find_citations(answer)]

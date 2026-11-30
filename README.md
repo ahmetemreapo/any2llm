@@ -2,7 +2,7 @@
 
 **Ask your documents. Get answers with page numbers, and proof that every quote is really on that page.**
 
-AI chats cite "page 12" when the sentence is on page 14, or quote a "14-day" deadline your contract never mentions.
+Small local models can answer questions about your documents, but on long PDFs they sometimes cite the wrong page.
 any2llm reads a folder of PDFs, Word, Excel, PowerPoint, and EPUB files on your computer, answers with a local
 model, and then checks every quote against the original page.
 
@@ -63,7 +63,7 @@ any2llm finds a model server on this computer by itself: Ollama on port 11434, L
 | `-r`, `--exclude GLOB`, `--ocr` | Same as for packing: subfolders, skipped paths, and OCR for scanned pages |
 | `--no-check` | Skip the citation check |
 
-**Which model?** Small instruction models follow the quote format well. On a laptop RTX 4050 (6 GB), `qwen3:4b-instruct` answered questions about the 17-page example lease in 5 to 7 seconds from the command line. [`examples/eval_lease.py`](examples/eval_lease.py) asks it five questions with 9 expected facts, once with an 8,192-token context and once with 2,048 tokens, where it has to read the lease in three parts. In three runs of both settings, every answer had all 9 facts and all 9 citations passed the check. Thinking models also work, but they're slower: any2llm keeps their reasoning out of the answer.
+**Which model?** Small instruction models follow the quote format well. On a laptop RTX 4050 (6 GB), `qwen3:4b-instruct` answered questions about the 17-page example lease in 3 to 7 seconds from the command line. [`examples/eval_lease.py`](examples/eval_lease.py) asks it five questions with 9 expected facts, once with an 8,192-token context and once with 2,048 tokens, where it has to read the lease in three parts. In three runs of both settings, every answer had all 9 facts and all 9 citations passed the check. On [three longer public PDFs](examples/hard-docs/) (16 to 81 pages), it fully verified 12 of 15 answers in two runs. The check caught one quote on the wrong page, and flagged two answers without a quote, where the model wrongly said the text didn't cover the question. Thinking models also work, but they're slower: any2llm keeps their reasoning out of the answer.
 
 ## Check an answer from any chat
 

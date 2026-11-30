@@ -13,3 +13,4 @@ test_sandbox/
 .pytest_cache/
 .ruff_cache/
 .coverage
+examples/hard-docs/pdfs/

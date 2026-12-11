@@ -132,6 +132,8 @@ If the app can't find `uvx`, use its full path (`which uvx` on macOS and Linux, 
 
 </details>
 
+You can also browse the server's tools and its automated checks on [Glama](https://glama.ai/mcp/servers/ahmetemreapo/any2llm) before you install it.
+
 ## Attach files to any chat
 
 ```sh

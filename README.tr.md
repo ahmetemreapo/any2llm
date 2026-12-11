@@ -132,6 +132,8 @@ Uygulama `uvx`'i bulamazsa tam yolunu kullan (macOS ve Linux'ta `which uvx`, Win
 
 </details>
 
+Kurmadan önce sunucunun araçlarına ve otomatik kontrollerine [Glama](https://glama.ai/mcp/servers/ahmetemreapo/any2llm) üzerinden de bakabilirsin.
+
 ## Dosyaları herhangi bir sohbete ekle
 
 ```sh

@@ -59,7 +59,7 @@ jobs:
           Start-Process $setup "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"$target`"" -Wait
           $test = Start-Process "$target\any2llm.exe" "--self-test selftest.json" -PassThru
           if (-not $test.WaitForExit(180000)) { $test.Kill(); Write-Output "The self-test hung."; exit 1 }
-          Get-Content selftest.json -Encoding utf8
+          Get-Content selftest.json* -Encoding utf8
           if ($test.ExitCode) { exit 1 }
 
       - name: Package and self-test (macOS)
@@ -69,11 +69,14 @@ jobs:
           cp -R dist/any2llm.app image/
           ln -s /Applications image/Applications
           dmg="dist/any2llm-$VERSION-${{ matrix.name }}.dmg"
+          date
           hdiutil create -volname any2llm -srcfolder image -format UDZO "$dmg"
+          date
           hdiutil attach "$dmg" -mountpoint "$RUNNER_TEMP/mounted"
           codesign --verify --deep --strict "$RUNNER_TEMP/mounted/any2llm.app"
+          date
           "$RUNNER_TEMP/mounted/any2llm.app/Contents/MacOS/any2llm" --self-test selftest.json || failed=1
-          cat selftest.json
+          cat selftest.json*
           test -z "$failed"
 
       - name: Package and self-test (Linux)
@@ -84,7 +87,7 @@ jobs:
           mkdir "$RUNNER_TEMP/unpacked"
           tar -xzf "$archive" -C "$RUNNER_TEMP/unpacked"
           QTWEBENGINE_DISABLE_SANDBOX=1 xvfb-run -a "$RUNNER_TEMP/unpacked/any2llm/any2llm" --self-test selftest.json || failed=1
-          cat selftest.json
+          cat selftest.json*
           test -z "$failed"
 
       - uses: actions/upload-artifact@v4

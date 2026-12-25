@@ -1,5 +1,6 @@
 """Check a packaged app from the inside: its document reader, its citation check, and its window."""
 
+import faulthandler
 import json
 import time
 import traceback
@@ -8,10 +9,14 @@ from pathlib import Path
 from .engine import Engine
 
 TIMEOUT = 60
+HANG = 150
 
 
 def run(report_path: str) -> int:
     report = {}
+    # A hang leaves no report, so write where every thread stands and exit.
+    stacks = open(f"{report_path}.stacks.txt", "w", encoding="utf-8")  # noqa: SIM115 - needed until exit.
+    faulthandler.dump_traceback_later(HANG, exit=True, file=stacks)
     try:
         report["engine"] = _engine()
         report["window"] = _window()
@@ -19,6 +24,7 @@ def run(report_path: str) -> int:
     except Exception:  # noqa: BLE001 - the report file is the only output a windowed app has.
         report["error"] = traceback.format_exc()
         report["passed"] = False
+    faulthandler.cancel_dump_traceback_later()
     Path(report_path).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     return 0 if report["passed"] else 1
 

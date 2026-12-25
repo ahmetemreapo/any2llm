@@ -33,6 +33,15 @@ def _hide_consoles() -> None:
     subprocess.Popen.__init__ = quiet
 
 
+def _leave(code: int) -> None:
+    # Closing the window ends the app, even while a document or an answer is still in progress.
+    # A normal exit would wait for that work, and some web engines hang while Python shuts down.
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None:
+            stream.flush()
+    os._exit(code)
+
+
 def main() -> int:
     if getattr(sys, "frozen", False) and sys.platform.startswith("linux"):
         _restore_library_path()
@@ -50,7 +59,7 @@ def main() -> int:
     if argv[:1] == ["--self-test"]:
         from any2llm_desktop.selftest import run
 
-        return run(argv[1])
+        _leave(run(argv[1]))
     if argv:
         # A windowed Windows app has no console streams unless they are redirected.
         for name in ("stdout", "stderr"):
@@ -62,7 +71,7 @@ def main() -> int:
     from any2llm_desktop.window import open_window
 
     open_window()
-    return 0
+    _leave(0)
 
 
 if __name__ == "__main__":

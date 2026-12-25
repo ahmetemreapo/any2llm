@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>any2llm</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg hidden>
+  <symbol id="pack" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="ask" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M4 4h10M4 9h7M4 14h5M11 16l3.5 3.5L21 12"/></symbol>
+  <symbol id="yes" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="no" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="unsure" viewBox="0 0 24 24"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18.4v.1"/></symbol>
+  <symbol id="in" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 17v4h16v-4"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="M12 9v5M12 17v.1M12 3l9.5 17h-19z"/></symbol>
+</svg>
+<header>
+  <button id="brand" type="button">any2llm</button>
+  <button id="restart" class="link" type="button" hidden></button>
+  <div id="steps" role="img" hidden><i></i><i></i><i></i></div>
+  <button id="settings" class="btn quiet" type="button"></button>
+</header>
+<main id="screen" tabindex="-1"></main>
+<div id="drophint" hidden></div>
+<div id="live" role="status" aria-live="polite"></div>
+<script src="strings.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

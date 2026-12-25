@@ -1,0 +1,112 @@
+name: Desktop app
+
+# Builds the desktop app on every system it supports, installs or unpacks the result,
+# and runs its self-test. Publishing a release also attaches the files to it.
+on:
+  push:
+    paths: ["desktop/**", "src/**", "pyproject.toml", ".github/workflows/desktop.yml"]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, name: windows-x64}
+          - {os: macos-latest, name: macos-apple-silicon}
+          - {os: macos-15-intel, name: macos-intel}
+          - {os: ubuntu-22.04, name: linux-x64}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: desktop/requirements.txt
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libopengl0 libnss3 libasound2 libxkbcommon-x11-0 libxcb-cursor0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 \
+            libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxkbfile1
+      - run: python -m pip install . pytest -r desktop/requirements.txt
+      - run: python -m pytest -q desktop/tests
+      - run: pyinstaller --noconfirm desktop/any2llm-desktop.spec
+      - run: echo "VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")" >> "$GITHUB_ENV"
+
+      - name: Package and self-test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          & $iscc "/DVersion=$env:VERSION" desktop\installer.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $target = "$env:RUNNER_TEMP\installed app"
+          $setup = "dist\any2llm-$env:VERSION-windows-x64-setup.exe"
+          Start-Process $setup "/VERYSILENT /SUPPRESSMSGBOXES /DIR=`"$target`"" -Wait
+          $test = Start-Process "$target\any2llm.exe" "--self-test selftest.json" -PassThru
+          if (-not $test.WaitForExit(180000)) { $test.Kill(); Write-Output "The self-test hung."; exit 1 }
+          Get-Content selftest.json -Encoding utf8
+          if ($test.ExitCode) { exit 1 }
+
+      - name: Package and self-test (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir image
+          cp -R dist/any2llm.app image/
+          ln -s /Applications image/Applications
+          dmg="dist/any2llm-$VERSION-${{ matrix.name }}.dmg"
+          hdiutil create -volname any2llm -srcfolder image -format UDZO "$dmg"
+          hdiutil attach "$dmg" -mountpoint "$RUNNER_TEMP/mounted"
+          codesign --verify --deep --strict "$RUNNER_TEMP/mounted/any2llm.app"
+          "$RUNNER_TEMP/mounted/any2llm.app/Contents/MacOS/any2llm" --self-test selftest.json || failed=1
+          cat selftest.json
+          test -z "$failed"
+
+      - name: Package and self-test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          archive="dist/any2llm-$VERSION-linux-x64.tar.gz"
+          tar -czf "$archive" -C dist any2llm
+          mkdir "$RUNNER_TEMP/unpacked"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/unpacked"
+          QTWEBENGINE_DISABLE_SANDBOX=1 xvfb-run -a "$RUNNER_TEMP/unpacked/any2llm/any2llm" --self-test selftest.json || failed=1
+          cat selftest.json
+          test -z "$failed"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: any2llm-${{ matrix.name }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  attach:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

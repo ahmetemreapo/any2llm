@@ -35,13 +35,14 @@ header{display:flex;align-items:center;gap:14px;min-height:68px;padding:14px 28p
 #steps i.on{background:var(--sea)}
 #settings{margin-inline-start:auto}#steps:not([hidden])+#settings{margin-inline-start:10px}
 
-main{overflow:auto;padding:14px 28px 48px;scrollbar-gutter:stable both-edges;scrollbar-color:var(--edge) transparent}
+main{overflow:auto;padding:14px 28px 0;scroll-padding-bottom:90px;scrollbar-gutter:stable both-edges;scrollbar-color:var(--edge) transparent}
 .col{width:min(680px,100%);margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .col.enter{animation:enter .22s var(--ease)}
 @keyframes enter{from{opacity:0;transform:translateX(calc(14px*var(--dir,1)))}}
 .stack{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .foot{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.col>.foot:last-child{position:sticky;bottom:0;padding:14px 0 20px;background:var(--sheet)}
 .foot>:only-child:not(.go){margin-inline-end:auto}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 18px;border:1px solid var(--edge);border-radius:7px;background:var(--field);font-weight:600;transition:background .16s,border-color .16s,transform .16s var(--ease)}
@@ -94,9 +95,13 @@ details>.stack{gap:14px;padding:14px 0 4px}
 .error{display:flex;gap:12px;padding:14px 16px;border-radius:9px;background:var(--bad-tint);white-space:pre-line;overflow-wrap:anywhere}
 .error svg{color:var(--bad);margin-top:1px}
 .note{display:flex;gap:10px;color:var(--soft);font-size:13.5px}
+.workhead{position:sticky;top:0;z-index:1;gap:16px;padding-bottom:12px;background:var(--sheet)}
 .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:var(--sea);transform-origin:left;transform:scaleX(0);transition:transform .3s var(--ease)}
 [dir=rtl] .bar i{transform-origin:right}
+.bar.busy i{width:35%;transform:none!important;animation:busy 1.4s ease-in-out infinite alternate}
+@keyframes busy{from{translate:0}to{translate:186%}}
+[dir=rtl] .bar.busy{transform:scaleX(-1)}[dir=rtl] .bar.busy i{margin-right:auto;margin-left:0}
 
 .state{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;flex:none;color:var(--on-state)}
 .state svg{width:15px;height:15px;stroke-width:2.6}
@@ -110,7 +115,9 @@ details>.stack{gap:14px;padding:14px 0 4px}
 .quotes button:hover{background:var(--hover)}.quotes button[aria-current=true]{background:var(--hover);font-weight:650}
 .quotes .q{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .quotes .small{max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.answer{white-space:pre-wrap;overflow-wrap:anywhere;font-size:16.5px;line-height:1.7;border-block:1px solid var(--line);padding:18px 0;min-height:90px}
+.answer>*+*{margin-top:12px}.answer h3{font-size:17px}.answer ul,.answer ol{padding-inline-start:24px}
+.answer.live{white-space:pre-wrap}
+.answer{overflow-wrap:anywhere;font-size:16.5px;line-height:1.7;border-block:1px solid var(--line);padding:18px 0;min-height:90px}
 .todo{padding-inline-start:24px;display:grid;gap:16px}.todo li{padding-inline-start:6px}.todo li::marker{font-weight:700;color:var(--sea)}
 .todo .row{margin-top:8px}
 .path{overflow-wrap:anywhere}

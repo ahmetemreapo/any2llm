@@ -5,11 +5,11 @@ const main = $("#screen");
 const STEP = {docs: 1, task: 2, work: 3, result: 3};
 
 const state = {
-  info: null, screen: "home", job: "check", sources: [], found: null, selected: new Set(), error: "",
+  info: null, screen: "home", job: "check", sources: [], found: null, pending: false, selected: new Set(), error: "", errorKey: "",
   options: {recursive: true, exclude: "", include_sensitive: false, ocr: false, ocr_lang: ""},
   answer: "", task: "", preset: "", limit: "", output: "",
   question: "", ai: null, api: "", model: "", context: "", askChecks: true,
-  result: null, current: 0, text: "", run: 0, back: "home", mcp: "",
+  result: null, current: 0, run: 0, back: "home", mcp: "",
 };
 
 /* Texts */
@@ -46,6 +46,7 @@ async function call(name, ...args) {
   }
   if (reply.cancelled) return null;
   if ("error" in reply) {
+    state.errorKey = reply.key;
     const text = words().errors[reply.key];
     state.error = text ? fill(text, {detail: reply.detail || ""}) : reply.error;
     return null;
@@ -56,8 +57,11 @@ const errorBox = () => state.error ? `<div class="error" role="alert">${icon("al
 
 /* Navigation */
 function show(screen, {keepError = false, forward = true} = {}) {
-  if (!keepError) state.error = "";
+  if (!keepError) state.error = state.errorKey = "";
   const moved = screen !== state.screen;
+  // Leaving a screen drops whatever it was still waiting for.
+  if (moved) state.run++;
+  const focused = moved ? "" : focusKey(document.activeElement);
   state.screen = screen;
   document.documentElement.lang = state.info.lang;
   document.documentElement.dir = ["ar", "ur"].includes(state.info.lang) ? "rtl" : "ltr";
@@ -70,8 +74,16 @@ function show(screen, {keepError = false, forward = true} = {}) {
   $("#steps").setAttribute("aria-label", t("step", {n: step}));
   $$("#steps i").forEach((bar, index) => bar.classList.toggle("on", index < step));
   main.innerHTML = `<div class="col${moved ? " enter" : ""}" style="--dir:${forward ? 1 : -1}">${SCREENS[screen]()}</div>`;
-  WIRES[screen]?.();
   if (moved) { main.scrollTop = 0; main.focus({preventScroll: true}); }
+  WIRES[screen]?.();
+  if (focused) $(focused, main)?.focus({preventScroll: true});
+  if (state.error) $(".error", main)?.scrollIntoView({block: "nearest"});
+}
+/* A selector that finds the same control after the screen is drawn again. */
+function focusKey(node) {
+  if (!main.contains(node)) return "";
+  if (node.id) return `#${node.id}`;
+  return node.name ? `[name="${node.name}"][value="${node.value}"]` : "";
 }
 const back = screen => show(screen, {forward: false});
 const on = (selector, event, handler) => $$(selector, main).forEach(node => node.addEventListener(event, handler));
@@ -88,27 +100,34 @@ async function copy(text, button) {
 }
 
 /* Documents */
-async function scan() {
-  const {recursive, exclude, include_sensitive} = state.options;
-  const kept = state.found ? new Set(state.found.files.map(file => file.name).filter(name => !state.selected.has(name))) : new Set();
-  if (!state.sources.length) { state.found = null; state.selected.clear(); return show("docs"); }
-  if (state.screen === "docs") $("#scanning", main)?.removeAttribute("hidden");
+async function scan(previous = state.sources) {
   const run = ++state.run;
+  if (!state.sources.length) {
+    Object.assign(state, {found: null, pending: false, output: ""});
+    state.selected.clear();
+    return show("docs");
+  }
+  const {recursive, exclude, include_sensitive} = state.options;
+  const dropped = new Set((state.found?.files || []).map(file => file.name).filter(name => !state.selected.has(name)));
+  $("#scanning", main)?.removeAttribute("hidden");
   const patterns = exclude.split(",").map(part => part.trim()).filter(Boolean);
-  state.error = "";
+  state.pending = true;
   const found = await call("scan", state.sources, {recursive, exclude: patterns, include_sensitive});
   if (run !== state.run) return;
+  state.pending = false;
   if (found) {
+    state.error = "";
     state.found = found;
-    state.selected = new Set(found.files.map(file => file.name).filter(name => !kept.has(name)));
+    state.selected = new Set(found.files.map(file => file.name).filter(name => !dropped.has(name)));
     say(t("selected", {n: state.selected.size, total: found.files.length}));
-  } else state.sources.pop();
+  } else state.sources = previous;
   show("docs", {keepError: true});
 }
 function addSources(paths) {
   if (!paths.length) return;
-  state.sources = [...new Set([...state.sources, ...paths])];
-  scan();
+  const previous = state.sources;
+  state.sources = [...new Set([...previous, ...paths])];
+  scan(previous);
 }
 const selection = () => state.found ? state.found.files.map(file => file.name).filter(name => state.selected.has(name)) : [];
 const ocrLang = () => state.options.ocr ? state.options.ocr_lang.trim() || (state.info.lang === "tr" ? "tur" : "eng") : null;
@@ -117,10 +136,9 @@ const skippedList = (items, open = false) => items.length ? `<details ${open ? "
 
 /* Work */
 async function work(title, name, ...args) {
-  const run = ++state.run;
-  state.text = "";
   state.working = title;
   show("work");
+  const run = state.run;
   const result = await call(name, ...args);
   if (run !== state.run) return;
   if (!result) return show("task", {keepError: true, forward: false});
@@ -129,10 +147,7 @@ async function work(title, name, ...args) {
   state.current = Math.max(0, checks.findIndex(item => mood(item) !== "ok"));
   show("result");
 }
-function stop() {
-  state.run++;
-  pywebview.api.cancel();
-}
+const stop = () => pywebview.api.cancel();
 const start = {
   check() { work(t("reading"), "check", selection(), state.answer, {ocr_lang: ocrLang()}); },
   pack() {
@@ -146,10 +161,10 @@ const start = {
 };
 async function findAI() {
   state.ai = null;
-  state.error = "";
   show("task");
+  const run = ++state.run;
   const ai = await call("models", state.api.trim());
-  if (state.screen !== "task" || state.job !== "ask") return;
+  if (run !== state.run) return;
   if (ai) {
     state.ai = ai;
     if (!ai.models.includes(state.model)) state.model = ai.model || "";
@@ -166,8 +181,11 @@ const place = item => item.source + (item.first_page ? `, ${t("page", {n: item.l
 const verdict = item => t(item.status, {page: item.found_page, file: item.found_file + (item.found_page ? `, ${t("page", {n: item.found_page})}` : "")});
 function headline(items) {
   const wrong = items.filter(item => mood(item) === "bad").length;
-  if (wrong) return wrong === 1 ? t("fixOne") : t("fixMany", {n: wrong});
-  return t(items.some(item => mood(item) === "unsure") ? "someUnsure" : "allGood");
+  const unsure = items.filter(item => mood(item) === "unsure").length;
+  const parts = [];
+  if (wrong) parts.push(wrong === 1 ? t("fixOne") : t("fixMany", {n: wrong}));
+  if (unsure) parts.push(unsure === 1 ? t("unsureOne") : t("unsureMany", {n: unsure}));
+  return parts.join(t("and")) || t("allGood");
 }
 function quoteCard() {
   const items = quotes(), item = items[state.current], kind = mood(item);
@@ -189,10 +207,38 @@ function wireQuotes() {
     $("#following", main).disabled = index === items.length - 1;
     $$("[data-quote]", main).forEach((node, position) => node.setAttribute("aria-current", position === index));
   };
+  const move = step => {
+    pick(state.current + step);
+    say(verdict(items[state.current]));
+    // A disabled button loses the keyboard focus, so pass it to the other one.
+    if ($("#prev", main).disabled) $("#following", main).focus();
+    if ($("#following", main).disabled) $("#prev", main).focus();
+  };
   pick(state.current);
-  click("#prev", () => pick(state.current - 1));
-  click("#following", () => pick(state.current + 1));
-  click("[data-quote]", event => { pick(+event.currentTarget.dataset.quote); $("#card", main).scrollIntoView({block: "nearest"}); });
+  click("#prev", () => move(-1));
+  click("#following", () => move(1));
+  click("[data-quote]", event => { say(verdict(items[+event.currentTarget.dataset.quote])); pick(+event.currentTarget.dataset.quote); $("#card", main).scrollIntoView({block: "nearest"}); });
+}
+
+/* The few Markdown marks that AI answers use. The text is escaped first. */
+function rich(text) {
+  const inline = line => esc(line).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  let html = "", list = "";
+  const close = () => { if (list) html += `</${list}>`; list = ""; };
+  for (const line of text.split("\n")) {
+    const heading = line.match(/^#{1,6}\s+(.+)/), bullet = line.match(/^\s*[-*•]\s+(.+)/), numbered = line.match(/^\s*(\d+)[.)]\s+(.+)/);
+    if (bullet || numbered) {
+      const kind = bullet ? "ul" : "ol";
+      if (list !== kind) { close(); html += `<${kind}>`; list = kind; }
+      html += bullet ? `<li>${inline(bullet[1])}</li>` : `<li value="${numbered[1]}">${inline(numbered[2])}</li>`;
+      continue;
+    }
+    if (!line.trim()) continue;
+    close();
+    html += heading ? `<h3>${inline(heading[1])}</h3>` : `<p>${inline(line)}</p>`;
+  }
+  close();
+  return html;
 }
 
 /* Screens */
@@ -231,27 +277,27 @@ const SCREENS = {
       <textarea id="tasktext" rows="4" aria-label="${T("packTitle")}" placeholder="${T("packPlaceholder")}">${esc(state.task)}</textarea>
       <div class="stack"><h2>${T("size")}</h2>${sizes("preset", state.preset || state.info.preset)}</div>
       <div class="stack"><h2>${T("output")}</h2><div class="row"><span class="path soft" style="flex:1">${esc(state.output || state.found.output)}</span><button class="btn" id="output">${T("change")}</button></div></div>
-      <details><summary>${T("options")}</summary><div class="stack">${field("limit", "limit", "limitHelp", state.limit, 'type="number" min="1"')}</div></details>${foot("packRun")}`;
+      <details ${state.errorKey === "limit_error" ? "open" : ""}><summary>${T("options")}</summary><div class="stack">${field("limit", "limit", "limitHelp", state.limit, 'type="number" min="1"')}</div></details>${foot("packRun")}`;
     const {ai} = state;
     const chooser = ai?.models.length ? `<label class="field">${T("model")}<select id="model">${ai.models.map(name => `<option ${name === state.model ? "selected" : ""}>${esc(name)}</option>`).join("")}</select></label>`
       : state.error ? `<div><button class="btn" id="retry">${T("retry")}</button></div>` : `<p class="soft">${T("findingAI")}</p>`;
     return `<h1>${T("askTitle")}</h1>${errorBox()}
       <textarea id="question" rows="4" aria-label="${T("askTitle")}" placeholder="${T("askPlaceholder")}">${esc(state.question)}</textarea>${chooser}
       ${ai?.warning ? `<p class="note">${icon("alert")}<span>${esc(ai.warning)}</span></p>` : ""}
-      <details ${state.api ? "open" : ""}><summary>${T("options")}</summary><div class="stack">${tick("askchecks", "askChecks", "", state.askChecks)}
+      <details ${state.api || state.errorKey === "ask_context_small" ? "open" : ""}><summary>${T("options")}</summary><div class="stack">${tick("askchecks", "askChecks", "", state.askChecks)}
         ${field("api", "api", "apiHelp", state.api)}<div><button class="btn" id="connect">${T("connect")}</button></div>
         ${field("context", "context", "contextHelp", state.context, 'type="number" min="2048"')}</div></details>${foot("askRun")}`;
   },
 
-  work: () => `<h1 id="worktitle">${esc(state.working)}</h1><div class="bar"><i id="progress"></i></div><p class="soft" id="detail" style="overflow-wrap:anywhere">&nbsp;</p>
-    <div class="answer" id="stream" hidden></div><div><button class="btn" id="cancel">${T("cancel")}</button></div>`,
+  work: () => `<div class="stack workhead"><h1 id="worktitle">${esc(state.working)}</h1><div class="bar"><i id="progress"></i></div><div class="foot"><p class="soft" id="detail" style="overflow-wrap:anywhere"></p><button class="btn" id="cancel">${T("cancel")}</button></div></div>
+    <div class="answer live" id="stream" hidden></div>`,
 
   result() {
     const {result} = state;
     if (state.job === "check") return !quotes().length ? `<h1>${T("nothing")}</h1><p class="soft">${T("nothingLead")}</p><pre>${T("formatText")}</pre>${skippedList(result.skipped, true)}
         <div class="foot"><button class="btn" id="again">${T("another")}</button><button class="btn go" id="format">${T("formatCopy")}</button></div>`
       : `<h1>${esc(headline(quotes()))}</h1>${quoteView()}${skippedList(result.skipped)}<div class="foot"><button class="btn" id="again">${T("another")}</button><button class="btn go" id="finish">${T("done")}</button></div>`;
-    if (state.job === "ask") return `<h1>${T("answer")}</h1><p class="soft">${esc(state.question)}</p><div class="answer">${esc(result.answer || t("noAnswer"))}</div>
+    if (state.job === "ask") return `<h1>${T("answer")}</h1><p class="soft">${esc(state.question)}</p><div class="answer">${rich(result.answer || t("noAnswer"))}</div>
       ${result.report ? `<h2>${T("answerCheck")}: ${esc(quotes().length ? headline(quotes()) : t("nothing"))}</h2>${quotes().length ? quoteView() : ""}` : ""}${skippedList(result.skipped)}
       <p class="soft small">${esc(result.model)}</p><div class="foot"><button class="btn" id="again">${T("askAgain")}</button><button class="btn go" id="finish">${T("done")}</button></div>`;
     const many = result.batches.length > 1;
@@ -288,6 +334,7 @@ const WIRES = {
     });
   },
   docs() {
+    if (state.pending) scan();
     const files = state.found?.files || [];
     const refresh = () => {
       $("#run", main).disabled = !state.selected.size;
@@ -307,7 +354,7 @@ const WIRES = {
     });
     click("#files", async () => addSources(await pywebview.api.choose_files()));
     click("#folder", async () => addSources(await pywebview.api.choose_folder()));
-    click("#clear", () => { state.sources = []; state.output = ""; scan(); });
+    click("#clear", () => { state.sources = []; scan(); });
     $("#options", main).addEventListener("toggle", event => { state.optionsOpen = event.target.open; });
     for (const id of ["recursive", "include_sensitive"]) on(`#${id}`, "change", event => { state.options[id] = event.target.checked; if (state.found) scan(); });
     on("#ocr", "change", event => {
@@ -341,7 +388,14 @@ const WIRES = {
     const refresh = () => { run.disabled = Boolean(input && !input.value.trim()) || (state.job === "ask" && !state.model) || (state.job === "ask" && !state.ai); };
     input?.addEventListener("input", refresh);
     refresh();
-    click("#run", () => start[state.job]());
+    click("#run", () => {
+      const wrong = $("input:invalid", main);
+      if (!wrong) return start[state.job]();
+      wrong.closest("details").open = true;
+      wrong.reportValidity();
+    });
+    if (state.errorKey === "limit_error") $("#limit", main).focus();
+    if (state.errorKey === "ask_context_small") $("#context", main).focus();
   },
   work() {
     // Go back at once. The engine stops after the document it is reading.
@@ -351,7 +405,7 @@ const WIRES = {
     if (state.job !== "pack") wireQuotes();
     click("#format", event => copy(t("formatText"), event.currentTarget));
     click("#again", () => { state.answer = ""; state.question = ""; back("task"); });
-    click("#finish", () => back("home"));
+    click("#finish", () => { Object.assign(state, {answer: "", task: "", question: ""}); back("home"); });
     click("#open", () => pywebview.api.open_folder(state.result.folder));
     click("#prompt", event => copy(state.result.prompt, event.currentTarget));
     click("#tocheck", () => { state.job = "check"; show("task"); });
@@ -366,6 +420,8 @@ const WIRES = {
       const preset = $("[name=default]:checked", main).value;
       const info = {lang: $("#lang", main).value, preset, auto_open: $("#autoopen", main).checked};
       const saved = await call("save_settings", info.lang, info.preset, info.auto_open);
+      // Reasons for left-out files come from the engine, so read them again in a new language.
+      if (info.lang !== state.info.lang) state.pending = Boolean(state.found);
       state.info = saved || {...state.info, ...info};
       show("settings", {keepError: true});
     };
@@ -375,12 +431,7 @@ const WIRES = {
       if (folder) { state.mcp = await pywebview.api.mcp_config(folder); show("settings"); }
     });
     click("#mcpcopy", event => copy(state.mcp, event.currentTarget));
-    click("#back", async () => {
-      // Reasons for left-out files come from the engine, so read them again in the chosen language.
-      const target = state.back;
-      if (target === "docs" && state.found) return scan();
-      back(target);
-    });
+    click("#back", () => back(state.back));
   },
 };
 
@@ -398,17 +449,19 @@ window.onEngine = (kind, data) => {
     detail.textContent = t("readingFile", data);
     bar.style.transform = `scaleX(${(data.number - .5) / data.total})`;
   } else if (kind === "packing") {
+    bar.parentNode.classList.add("busy");
     title.textContent = t("packing");
     detail.textContent = "";
-    bar.style.transform = "scaleX(1)";
   } else if (kind === "status") {
     title.textContent = t("thinking");
     detail.textContent = data;
-    bar.style.transform = "scaleX(1)";
+    bar.parentNode.classList.add("busy");
   } else if (kind === "text") {
     const stream = $("#stream", main);
+    const following = main.scrollTop + main.clientHeight > main.scrollHeight - 60;
     stream.hidden = false;
     stream.textContent += data;
+    if (following) main.scrollTop = main.scrollHeight;
   }
 };
 
@@ -427,6 +480,8 @@ addEventListener("drop", event => event.preventDefault());
 $("#brand").addEventListener("click", () => { if (state.screen !== "work") back("home"); });
 $("#restart").addEventListener("click", () => {
   if (state.screen === "work") stop();
+  Object.assign(state, {sources: [], found: null, pending: false, output: "", answer: "", task: "", question: "", limit: "", result: null});
+  state.selected.clear();
   back("home");
 });
 $("#settings").addEventListener("click", () => { state.back = state.screen; show("settings"); });

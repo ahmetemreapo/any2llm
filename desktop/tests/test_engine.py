@@ -142,3 +142,24 @@ def test_a_cancelled_task_stays_stopped_when_the_next_one_starts(engine, tmp_pat
         engine.check(names, "none")
     second.join(20)
     assert outcome["second"]["total"] == 0
+
+
+def test_two_scans_at_once_do_not_mix(engine, tmp_path):
+    one = _folder(tmp_path, "one", **{f"a{number}": "x" for number in range(400)})
+    two = _folder(tmp_path, "two", **{f"b{number}": "x" for number in range(400)})
+    found, errors = {}, []
+
+    def scan(folder):
+        try:
+            found[folder.name] = [file["name"] for file in engine.scan([str(folder)])["files"]]
+        except Exception as exc:  # noqa: BLE001 - any error in the thread fails the test.
+            errors.append(repr(exc))
+
+    for _ in range(8):
+        threads = [threading.Thread(target=scan, args=(folder,)) for folder in (one, two)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(20)
+        assert not errors
+        assert {name[0] for name in found["one"]} == {"a"} and {name[0] for name in found["two"]} == {"b"}

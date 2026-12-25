@@ -64,6 +64,7 @@ class Engine:
         self._output: Path | None = None
         self._parsed: dict[tuple, ParsedFile | str] = {}
         self._lock = threading.Lock()
+        self._scanning = threading.Lock()
         self._last = self._running = self._cancelled = 0
 
     @property
@@ -97,44 +98,46 @@ class Engine:
         include_sensitive: bool = False,
     ) -> dict:
         """List readable files below the given folders and among the given files."""
-        self._files = {}
-        self._output = None
-        skipped = []
-        nested = False
-        seen = set()
-        for source in dict.fromkeys(sources):
-            path = Path(os.path.realpath(source))
-            if self._output is None:
-                self._output = (path if path.is_dir() else path.parent) / "_llm_pack"
-            if path.is_dir():
-                root = path
-                try:
-                    result = scan_folder(
-                        root, recursive, exclude=exclude or (), include_sensitive=include_sensitive,
-                    )
-                except OSError as exc:
-                    raise EngineError(f'{self.msg["read_folder"]}: {source}', "read_folder", source) from exc
-                nested = nested or result.has_subfolders
-                candidates = result.candidates
-                skipped += [self._skip(name.as_posix(), reason) for name, reason in result.skipped.items()]
-            else:
-                root = path.parent
-                candidates = []
-                if reason := _file_skip(path, include_sensitive=include_sensitive):
-                    skipped.append(self._skip(path.name, reason))
+        # The page may ask again before the first answer arrives.
+        with self._scanning:
+            self._files = {}
+            self._output = None
+            skipped = []
+            nested = False
+            seen = set()
+            for source in dict.fromkeys(sources):
+                path = Path(os.path.realpath(source))
+                if self._output is None:
+                    self._output = (path if path.is_dir() else path.parent) / "_llm_pack"
+                if path.is_dir():
+                    root = path
+                    try:
+                        result = scan_folder(
+                            root, recursive, exclude=exclude or (), include_sensitive=include_sensitive,
+                        )
+                    except OSError as exc:
+                        raise EngineError(f'{self.msg["read_folder"]}: {source}', "read_folder", source) from exc
+                    nested = nested or result.has_subfolders
+                    candidates = result.candidates
+                    skipped += [self._skip(name.as_posix(), reason) for name, reason in result.skipped.items()]
                 else:
-                    candidates = [Path(path.name)]
-            for relative in candidates:
-                if (root / relative) in seen:
-                    continue
-                seen.add(root / relative)
-                self._files[self._unique_name(root, relative)] = (root, relative)
-        return {
-            "files": [{"name": name, "size": _size(root / relative)}
-                      for name, (root, relative) in self._files.items()],
-            "skipped": skipped, "has_subfolders": nested,
-            "output": str(self._output) if self._output else "",
-        }
+                    root = path.parent
+                    candidates = []
+                    if reason := _file_skip(path, include_sensitive=include_sensitive):
+                        skipped.append(self._skip(path.name, reason))
+                    else:
+                        candidates = [Path(path.name)]
+                for relative in candidates:
+                    if (root / relative) in seen:
+                        continue
+                    seen.add(root / relative)
+                    self._files[self._unique_name(root, relative)] = (root, relative)
+            return {
+                "files": [{"name": name, "size": _size(root / relative)}
+                          for name, (root, relative) in self._files.items()],
+                "skipped": skipped, "has_subfolders": nested,
+                "output": str(self._output) if self._output else "",
+            }
 
     def _unique_name(self, root: Path, relative: Path) -> str:
         """Tell files with the same name in different sources apart by their folder."""
